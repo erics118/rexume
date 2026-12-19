@@ -22,7 +22,7 @@ Rex does not bring back a pane's earlier output yet. A restored pane starts with
 
 Conversations reopen with the model and effort they last used. Claude Code also keeps its supported [launch flags](cli.md#report), such as `--remote-control`. It keeps the variables that chose its provider, or the command of a launcher that [declares its provider or account choice](cli.md#a-launchers-command).
 
-A Claude Code conversation reopens in the permission mode its record last shows, including bypass mode. Claude Code's own resume does not bring that mode back. Codex restores its approval policy and permissions itself. Pi has no permission modes.
+A Claude Code conversation reopens in the `defaultMode` of your settings, as a new session starts. Claude Code records auto mode as `default`, so the mode its record shows cannot bring auto mode back. Codex restores its approval policy and permissions itself. Pi has no permission modes.
 
 omp takes its approval mode from launch flags and settings rather than its session. A conversation started with `--approval-mode` or `--yolo` therefore reopens in the mode its settings give.
 

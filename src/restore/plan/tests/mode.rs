@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn a_claude_conversation_reopens_in_the_mode_its_record_last_shows() -> Result<()> {
+fn a_claude_conversation_reopens_in_the_settings_default_mode() -> Result<()> {
     let argv = |records: &[&str]| -> Result<Vec<String>> {
         let dir = tempfile::tempdir()?;
         let transcript = dir.path().join("t.jsonl");
@@ -13,37 +13,21 @@ fn a_claude_conversation_reopens_in_the_mode_its_record_last_shows() -> Result<(
         )?;
         Ok(candidate(store.conn(), store.dir(), "i2", "b")?.plan.argv)
     };
-    let resume = |mode: &[&str]| -> Vec<String> {
-        ["claude", "--resume", "b-conversation"]
-            .iter()
-            .chain(mode)
-            .map(|s| (*s).to_owned())
-            .collect()
-    };
-    assert_eq!(
-        argv(&[
-            r#"{"type":"permission-mode","permissionMode":"bypassPermissions","sessionId":"s"}"#,
-            r#"{"type":"user","permissionMode":"bypassPermissions","message":{"role":"user","content":"Go"}}"#,
-        ])?,
-        resume(&["--permission-mode", "bypassPermissions"])
-    );
-    assert_eq!(
-        argv(&[
-            r#"{"type":"user","permissionMode":"auto","message":{"role":"user","content":"Go"}}"#,
-            r#"{"type":"permission-mode","permissionMode":"default","sessionId":"s"}"#,
-        ])?,
-        resume(&["--permission-mode", "default"])
-    );
-    assert_eq!(
-        argv(&[
-            r#"{"type":"user","permissionMode":"default","message":{"role":"user","content":"Go"}}"#,
-            r#"{"type":"user","isSidechain":true,"permissionMode":"acceptEdits","message":{"role":"user","content":"Look"}}"#,
-        ])?,
-        resume(&["--permission-mode", "default"])
-    );
+    let resume: Vec<String> = ["claude", "--resume", "b-conversation"]
+        .iter()
+        .map(|s| (*s).to_owned())
+        .collect();
+    for mode in ["bypassPermissions", "default", "auto", "acceptEdits"] {
+        let prompt = format!(
+            r#"{{"type":"user","permissionMode":"{mode}","message":{{"role":"user","content":"Go"}}}}"#
+        );
+        let entry =
+            format!(r#"{{"type":"permission-mode","permissionMode":"{mode}","sessionId":"s"}}"#);
+        assert_eq!(argv(&[&prompt, &entry])?, resume, "{mode}");
+    }
     assert_eq!(
         argv(&[r#"{"type":"user","message":{"role":"user","content":"Go"}}"#])?,
-        resume(&[])
+        resume
     );
     Ok(())
 }

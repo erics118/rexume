@@ -15,8 +15,8 @@ use crate::store::new_id;
 pub const PLUGIN: &str = include_str!("claude/plugin.ts");
 
 /// Claude Code's resume brings back neither the effort nor, on a provider with its own deployment
-/// IDs, the model, and starts a session that was bypassing permissions in a new session's mode and
-/// a Manual one in the settings' `defaultMode`, so all three are passed. Launch flags go before
+/// IDs, the model, so both are passed. The permission mode is left to the settings' `defaultMode`,
+/// as a new session's is: Claude Code records auto mode as `default`. Launch flags go before
 /// `--resume` so that a continuation prompt the gate appends stays positional after a flag whose
 /// value is optional or variadic.
 pub fn resume_argv(c: &Conversation) -> Vec<String> {
@@ -26,11 +26,7 @@ pub fn resume_argv(c: &Conversation) -> Vec<String> {
     }
     argv.extend(c.setting_strings("launch_flags"));
     argv.extend(["--resume", &c.native_id]);
-    for (key, flag) in [
-        ("model", "--model"),
-        ("effort", "--effort"),
-        ("permission_mode", "--permission-mode"),
-    ] {
+    for (key, flag) in [("model", "--model"), ("effort", "--effort")] {
         if let Some(value) = c.setting(key) {
             argv.extend([flag, value]);
         }
@@ -47,8 +43,7 @@ pub fn resume_env(c: &Conversation) -> Vec<(String, String)> {
 
 /// `requestedModel` keeps a context-window suffix such as `[1m]` that the response's model drops.
 /// A turn that invoked a skill (`attributionSkill`) may run at the model and effort the skill sets
-/// for that turn alone. Claude Code writes `permissionMode` on each prompt and in a
-/// `permission-mode` entry when a turn ends and when the session exits.
+/// for that turn alone.
 pub fn settings(transcript: &Path, conversation: &mut Conversation) -> Result<()> {
     let main_chain =
         |record: &Value| record.get("isSidechain").and_then(Value::as_bool) != Some(true);
@@ -70,17 +65,6 @@ pub fn settings(transcript: &Path, conversation: &mut Conversation) -> Result<()
         if let Some(value) = value {
             conversation.settings.insert(key.to_owned(), value.into());
         }
-    }
-    let mode = last_record(transcript, "\"permissionMode\"", |record| {
-        if !main_chain(record) {
-            return None;
-        }
-        record.get("permissionMode")?.as_str().map(str::to_owned)
-    })?;
-    if let Some(mode) = mode {
-        conversation
-            .settings
-            .insert("permission_mode".to_owned(), mode.into());
     }
     Ok(())
 }
